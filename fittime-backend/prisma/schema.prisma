@@ -1,0 +1,107 @@
+// Схема бази даних FitTime
+// PostgreSQL + Prisma ORM
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CLIENT
+  TRAINER
+  ADMIN
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum AuthProvider {
+  LOCAL
+  GOOGLE
+}
+
+// Користувач застосунку: клієнт залу, тренер або адміністратор
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String?
+  googleId      String?  @unique
+  authProvider  AuthProvider @default(LOCAL)
+  fullName      String
+  phone         String?
+  role          Role     @default(CLIENT)
+  avatarUrl     String?
+  refreshToken  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  bookings        Booking[]
+  workoutResults  WorkoutResult[]
+  trainedSessions GymSession[]    @relation("TrainerSessions")
+
+  @@map("users")
+}
+
+// Тренувальна сесія (заняття), яку можна забронювати
+model GymSession {
+  id           String   @id @default(uuid())
+  title        String
+  description  String?
+  discipline   String
+  trainerId    String?
+  trainer      User?    @relation("TrainerSessions", fields: [trainerId], references: [id], onDelete: SetNull)
+  location     String?
+  startTime    DateTime
+  endTime      DateTime
+  capacity     Int      @default(10)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  bookings Booking[]
+
+  @@index([startTime])
+  @@map("gym_sessions")
+}
+
+// Бронювання клієнтом конкретної тренувальної сесії
+model Booking {
+  id        String        @id @default(uuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String
+  session   GymSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  status    BookingStatus @default(CONFIRMED)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@unique([userId, sessionId])
+  @@index([sessionId])
+  @@map("bookings")
+}
+
+// Персональний результат тренування, який клієнт фіксує самостійно
+model WorkoutResult {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exerciseType String
+  performedAt  DateTime
+  sets         Int?
+  reps         Int?
+  weightKg     Float?
+  durationMin  Int?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId, performedAt])
+  @@map("workout_results")
+}

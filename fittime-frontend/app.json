@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "FitTime",
+    "slug": "fittime",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "backgroundColor": "#101317"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.fittime.app"
+    },
+    "android": {
+      "package": "com.fittime.app"
+    },
+    "extra": {
+      "apiUrl": "http://localhost:4000/api"
+    }
+  }
+}
